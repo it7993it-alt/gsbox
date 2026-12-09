@@ -1,6 +1,10 @@
-# GSBOX 앱 — gsbox.kr 을 엶 (휴대폰 접속은 사이트가 /m 화면으로 보여 줌)
-# 기존 GSBOX 앱과 별도 앱으로 설치됩니다 (패키지: kr.gsbox.mobile)
-# APK 받기: https://github.com/it7993it-alt/gsbox/releases/download/mobile-apk/GSBOX.apk
+# GSBOX 앱 — gsbox.kr 을 열고, 홈 화면 배치도 위젯(2×2·4×2·4×3·4×4·스크롤)을 함께 제공
+# 소스: widget-app/ (패키지 kr.itit.webwidget)
+# APK 받기(gsbox.kr/m 앱 설치 버튼): https://github.com/it7993it-alt/gsbox/releases/download/mobile-apk/GSBOX.apk
+#
+# 서명키: 저장소 Secrets 에 GSBOX_WIDGET_KEYSTORE(키 파일 base64) · GSBOX_WIDGET_KEYSTORE_PASS 가 있으면
+#         widget-app/ 소스로 새로 빌드해서 서명. 없으면 widget-app/GSBOX.apk(미리 빌드한 파일)를 그대로 올림.
+#         서명키가 바뀌면 이미 설치한 휴대폰에서 업데이트가 안 되므로 같은 키를 계속 써야 함.
 name: Build APK (GSBOX 앱 · gsbox.kr)
 
 on:
@@ -14,43 +18,26 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Generate Android platform folder
-        run: flutter create --platforms=android --project-name gsbox_app --org kr.gsbox .
-
-      - name: 앱 이름 · 패키지 · 권한 설정
+      - name: 소스로 빌드 (서명키 Secret 이 있을 때)
+        env:
+          KS_B64: ${{ secrets.GSBOX_WIDGET_KEYSTORE }}
+          KEYSTORE_PASS: ${{ secrets.GSBOX_WIDGET_KEYSTORE_PASS }}
         run: |
-          F=android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' $F || sed -i 's#<manifest[^>]*>#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' $F
-          sed -i 's#android:label="[^"]*"#android:label="GSBOX"#' $F
-          for G in android/app/build.gradle.kts android/app/build.gradle; do
-            [ -f "$G" ] || continue
-            sed -i -E 's#applicationId[ =]+"[^"]+"#applicationId = "kr.gsbox.mobile"#' "$G"
-            sed -i -E "s#applicationId[ ]+'[^']+'#applicationId 'kr.gsbox.mobile'#" "$G"
-            grep -n applicationId "$G"
-          done
-          grep -n 'android:label' $F
-
-      - name: 앱 아이콘 (gsbox.kr/m 왼쪽 위 G 로고와 동일)
-        run: cp -r assets/mobile_icon/res/. android/app/src/main/res/
-
-      - run: flutter pub get
-      - run: flutter build apk --release --dart-define=HOME_URL=https://gsbox.kr/ "--dart-define=APP_TITLE=GSBOX"
-
-      - name: 파일 이름 정리
-        run: cp build/app/outputs/flutter-apk/app-release.apk GSBOX.apk
+          if [ -n "$KS_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q aapt apksigner zipalign android-sdk-platform-23 dalvik-exchange
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/gsbox.keystore"
+            KEYSTORE="$RUNNER_TEMP/gsbox.keystore" KEYSTORE_PASS="$KEYSTORE_PASS" sh widget-app/build.sh
+            cp widget-app/build/GSBOX.apk GSBOX.apk
+          else
+            echo "서명키 Secret 없음 → 미리 빌드한 widget-app/GSBOX.apk 사용"
+            cp widget-app/GSBOX.apk GSBOX.apk
+          fi
+          ls -l GSBOX.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -65,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view mobile-apk >/dev/null 2>&1 || gh release create mobile-apk --title "GSBOX 앱" --notes "gsbox.kr/m 을 여는 GSBOX 모바일 앱. main 에 반영될 때마다 최신 APK 로 교체됩니다." --latest
-          gh release edit mobile-apk --title "GSBOX 앱" --notes "gsbox.kr 을 여는 GSBOX 앱. main 에 반영될 때마다 최신 APK 로 교체됩니다."
+          gh release view mobile-apk >/dev/null 2>&1 || gh release create mobile-apk --title "GSBOX 앱" --notes "GSBOX 앱" --latest
+          gh release edit mobile-apk --title "GSBOX 앱" --notes "gsbox.kr 을 여는 GSBOX 앱 + 홈 화면 배치도 위젯. main 에 반영될 때마다 최신 APK 로 교체됩니다. 예전 GSBOX 앱(Flutter)이 있으면 지우고 설치하세요."
           cp GSBOX.apk GSBOX-mobile.apk
           gh release upload mobile-apk GSBOX.apk GSBOX-mobile.apk --clobber
           echo "✅ https://github.com/${{ github.repository }}/releases/download/mobile-apk/GSBOX.apk"

@@ -10,9 +10,13 @@ https://gsbox.kr 을 앱 화면으로 보여주는 안드로이드 앱(Flutter �
 ## APK 받는 법
 GitHub → Actions → 최신 "Build APK" 실행 → 아래 Artifacts의 `gsbox-apk` 다운로드
 
-## GSBOX 앱 (build-apk-mobile.yml)
-창고예약·주차이용 신청과 창고/주차 시스템 로그인이 있는 `gsbox.kr/m` 을 여는 별도 앱입니다.
-기존 GSBOX 앱과 따로 설치됩니다 (패키지 `kr.gsbox.mobile`).
-- `.github/workflows/build-apk-mobile.yml` — PR·main 에 올라오면 자동 빌드 (Actions 에서 버튼으로도 실행 가능)
+## GSBOX 앱 (build-apk-mobile.yml) — 위젯 포함
+gsbox.kr 을 여는 앱 + 홈 화면 배치도 위젯. gsbox.kr/m 의 앱 설치 버튼이 받는 파일입니다.
+- 소스: `widget-app/` (안드로이드 기본 API만 사용, 패키지 `kr.itit.webwidget`)
+- 위젯 크기: 2×2 · 4×2 · 4×3 · 4×4 · 크게(스크롤). 위젯을 추가하면 배치도를 고르는 화면이 열림
+  - gsbox.kr 관리자 › 배치도 위젯에서 만든 `?wk=` 주소를 불러오거나, 링크 주소를 붙여넣거나, 로그인 화면에서 영역을 직접 고름
+- 빌드: `widget-app/build.sh` (Ubuntu: aapt apksigner zipalign android-sdk-platform-23 dalvik-exchange)
+- 서명키: 저장소 Secrets `GSBOX_WIDGET_KEYSTORE`(base64) · `GSBOX_WIDGET_KEYSTORE_PASS` 가 있으면 Actions 가 소스로 빌드,
+  없으면 `widget-app/GSBOX.apk` 를 그대로 배포. **키를 잃어버리면 기존 설치본에 업데이트가 안 되니 따로 보관**
 - APK 받기(고정 주소): https://github.com/it7993it-alt/gsbox/releases/download/mobile-apk/GSBOX.apk
-  main 에 반영될 때마다 최신 APK 로 바뀝니다. gsbox.kr/m 의 앱 설치 버튼이 이 주소를 씁니다.
+- 예전 Flutter 앱(패키지 `kr.gsbox.mobile`)과는 다른 앱이라, 예전 앱은 지우고 설치

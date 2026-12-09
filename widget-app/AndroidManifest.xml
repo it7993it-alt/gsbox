@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.itit.webwidget" android:versionCode="10" android:versionName="2.0">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="GSBOX" android:icon="@mipmap/icon" android:name=".App">
+    <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name=".ImportActivity" android:exported="false" android:label="위젯 목록 불러오기"/>
+    <activity android:name=".PickActivity" android:exported="true" android:label="배치도 선택">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+    </activity>
+    <receiver android:name=".W22" android:label="GSBOX 2×2" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w22"/>
+    </receiver>
+    <receiver android:name=".Widget" android:label="GSBOX 4×2" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w42"/>
+    </receiver>
+    <receiver android:name=".W43" android:label="GSBOX 4×3" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w43"/>
+    </receiver>
+    <receiver android:name=".W44" android:label="GSBOX 4×4" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w44"/>
+    </receiver>
+    <receiver android:name=".WScroll" android:label="GSBOX 크게 (스크롤)" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/wscroll"/>
+    </receiver>
+    <service android:name=".ListService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+    <service android:name=".RenderJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+    <provider android:name=".ImgProvider" android:authorities="kr.itit.webwidget.img" android:exported="true"/>
+  </application>
+</manifest>
